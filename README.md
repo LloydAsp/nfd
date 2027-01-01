@@ -33,14 +33,24 @@ No Fraud / Node Forward Bot
     - 增加一个`ENV_BOT_TOKEN`变量，数值为从步骤1中获得的token
     - 增加一个`ENV_BOT_SECRET`变量，数值为从步骤2中获得的secret
     - 增加一个`ENV_ADMIN_UID`变量，数值为从步骤3中获得的用户id
+    - （可选）增加一个`ENV_CHIRAL_API_URL`变量，指向你自建的 [ChiralCarbon_Captcha](https://github.com/MEMLTS/ChiralCarbon_Captcha) 服务地址（例如 `https://chiral.example.com`），用于开启**第二关手性碳验证码**；不配置时仅启用第一关高数题验证
 6. 绑定kv数据库，创建一个Namespace Name为`nfd`的kv数据库，在setting -> variable中设置`KV Namespace Bindings`：nfd -> nfd
 7. 点击`Quick Edit`，复制[这个文件](./worker.js)到编辑器中
-8. 通过打开`https://xxx.workers.dev/registerWebhook`来注册websoket
+8. 通过打开`https://xxx.workers.dev/registerWebhook`来注册webhook
+
+## 反广告三关验证
+- **第一关（高数题，内置）**：未验证用户首次私聊或发送 `/start` 时，Bot 会随机出一道高数选择题（极限、导数、定积分、级数、偏导、行列式等）。
+- **第二关（手性碳验证码，可选）**：由于 [ChiralCarbon_Captcha](https://github.com/MEMLTS/ChiralCarbon_Captcha) 是内置 11,000+ `.mol` 文件的 Go 服务，无法直接打包进 Cloudflare Worker；你可以将该 Go 服务单独部署到免费托管平台（如 Hugging Face Spaces Docker / Render / Koyeb 等），然后在 Worker 环境变量中填入 `ENV_CHIRAL_API_URL` 即可自动启用。未配置时会自动跳过此关（显示为 `1/2`、`2/2`）。
+- **第三关（频道内容核验，内置）**：随机抽取频道声明中的第 1–7 条，要求用户发送该条的完整内容（支持直接从频道复制粘贴，自动忽略空格、换行、列表符号与标点差异，但必须包含完整正文）。
+- **防爆破冷却**：连续答错达到上限（默认 5 次）后会进入冷却期（默认 10 分钟），期间不会转发任何消息给管理员。
 
 ## 使用方法
-- 当其他用户给bot发消息，会被转发到bot创建者
+- 当其他用户给bot发消息，通过验证后才会被转发到bot创建者
 - 用户回复普通文字给转发的消息时，会回复到原消息发送者
-- 用户回复`/block`, `/unblock`, `/checkblock`等命令会执行相关指令，**不会**回复到原消息发送者
+- 用户回复`/block`, `/unblock`, `/checkblock`, `/verify`, `/resetverify`等命令会执行相关指令，**不会**回复到原消息发送者
+  - `/verify`：手动将对方标记为验证通过
+  - `/resetverify`：重置对方验证状态，下次发言需重新验证
+
 
 ## 欺诈数据源
 - 文件[fraud.db](./fraud.db)为欺诈数据，格式为每行一个uid
